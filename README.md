@@ -1,21 +1,62 @@
-# Experiment Lab — анализ A/B-тестов от дизайна до вывода
+<picture>
+  <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="assets/portfolio/experiment-mobile.jpg">
+  <source media="(max-width: 640px)" srcset="assets/portfolio/experiment-mobile.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/portfolio/experiment.jpg">
+  <img alt="Experiment Lab — расчёт выборки и анализ A/B-тестов" src="assets/portfolio/experiment.gif" width="100%">
+</picture>
+
+Собрал сервис для A/B-тестов. Он рассчитывает размер выборки, распределяет
+пользователей по группам и проверяет, как изменились конверсия и выручка.
+На примере оплаты в интернет-магазине показываю весь путь от дизайна теста до решения.
+
+Python · SciPy · PostgreSQL · FastAPI · Streamlit
+
+## Пример отчёта на синтетических данных
+
+![Статистические результаты A/B-теста, оценка эффекта и вывод по метрикам](docs/assets/screenshots/05_statistical_results.png)
+
+В этом прогоне у тестовой группы ниже средний чек. Данных пока недостаточно,
+чтобы уверенно связать разницу с изменением в оформлении заказа.
+
+## Пример: сколько трафика нужно
+
+Отдельно рассчитал выборку для теста с базовой конверсией в оплату 13,4%.
+Уровень значимости — 5%, мощность — 80%, группы равные.
+Минимальный эффект, который хотим обнаружить (MDE), задаю относительно базовой конверсии.
+
+| Хотим заметить рост | Конверсия treatment | Пользователей на группу | Всего |
+|---|---:|---:|---:|
+| +3% (относительно) | 13,80% | 114 144 | 228 288 |
+| +5% | 14,07% | 41 430 | 82 860 |
+| +10% | 14,74% | 10 566 | 21 132 |
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="assets/portfolio/insight-mobile.jpg">
+  <source media="(max-width: 640px)" srcset="assets/portfolio/insight-mobile.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/portfolio/insight.jpg">
+  <img alt="При базовой конверсии 13,4% для обнаружения относительного роста на 3% нужно 114 144 участника на группу, а для роста на 5% — 41 430." src="assets/portfolio/insight.gif" width="100%">
+</picture>
+
+Чтобы заметить рост на 3%, нужно **в 2,76 раза больше участников**, чем для роста на 5%.
+При 75 000 пользователей на группу минимально заметный эффект — около +3,7%.
+Если ожидаю меньший эффект, потребуется больше трафика или более чувствительная
+метрика. При наличии данных до эксперимента можно проверить, поможет ли CUPED.
+
+```bash
+curl -X POST http://localhost:8000/design/sample-size \
+  -H "Content-Type: application/json" \
+  -d '{"baseline_rate": 0.134, "mde_relative": 0.05}'
+```
+
+## Что умеет
 
 [![CI](https://github.com/TimoJR3/Experiment-Lab/actions/workflows/ci.yml/badge.svg)](https://github.com/TimoJR3/Experiment-Lab/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688)
 
-Сервис, который проводит эксперимент по всему циклу: **расчёт размера выборки →
-детерминированный сплит → проверка SRM → метрики и статистические тесты →
-вывод для продукта**. Данные синтетические (checkout в e-commerce), поэтому проект
-показывает методику, а не реальный бизнес-эффект.
-
 **Роль:** Product / Data Analyst · **Стек:** Python, SciPy, statsmodels,
 PostgreSQL, FastAPI, Streamlit, pytest, Docker, GitHub Actions
-
-![Статистические результаты](docs/assets/screenshots/05_statistical_results.png)
-
-## Что умеет
 
 | Этап | Что считается | Где в коде |
 |---|---|---|
@@ -27,27 +68,16 @@ PostgreSQL, FastAPI, Streamlit, pytest, Docker, GitHub Actions
 | Снижение дисперсии | CUPED по ковариате до эксперимента | `app/experiments/design.py` |
 | Множественные сравнения | поправка Холма для нескольких метрик и вариантов | `app/experiments/design.py` |
 
-## Пример: сколько трафика нужно
-
-Базовая конверсия в оплату 13,4%, α = 0,05, мощность 80%, сплит 50/50:
-
-| Хотим заметить рост | Конверсия treatment | Пользователей на группу | Всего |
-|---|---:|---:|---:|
-| +3% (относительно) | 13,80% | 114 144 | 228 288 |
-| +5% | 14,07% | 41 430 | 82 860 |
-| +10% | 14,74% | 10 566 | 21 132 |
-
-Обратная задача: при 75 000 пользователей на группу минимально заметный эффект
-(MDE) — около +3,7%. Если ожидаемый эффект меньше, тест не стоит запускать в таком
-виде: нужно больше трафика, более чувствительная метрика или CUPED.
-
-```bash
-curl -X POST http://localhost:8000/design/sample-size \
-  -H "Content-Type: application/json" \
-  -d '{"baseline_rate": 0.134, "mde_relative": 0.05}'
-```
-
 ## Как читаю результат
+
+При плане 50/50 проверяю, насколько фактические доли групп отличаются от ожидаемых.
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="assets/portfolio/analysis-mobile.jpg">
+  <source media="(max-width: 640px)" srcset="assets/portfolio/analysis-mobile.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/portfolio/analysis.jpg">
+  <img alt="Пример плана A/B-теста. Половина трафика направляется в контрольную группу A, половина в тестовую группу B." src="assets/portfolio/analysis.gif" width="100%">
+</picture>
 
 1. **SRM.** Если разбиение не совпадает с планом (p < 0,001), метрики не
    интерпретирую: сначала ищу ошибку в сплите или логировании.
@@ -60,8 +90,8 @@ curl -X POST http://localhost:8000/design/sample-size \
 5. **Бизнес-смысл.** Статистически значимый, но маленький эффект может не окупить
    внедрение.
 
-Подробнее: [заметки по A/B-тестам](docs/ab_testing_notes.md),
-[метрики и формулы](docs/metrics.md).
+Подробнее: [заметки по A/B-тестам](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/ab_testing_notes.md),
+[метрики и формулы](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/metrics.md).
 
 ## Архитектура
 
@@ -74,7 +104,7 @@ flowchart LR
 ```
 
 Dashboard читает данные только через API. Все эндпоинты с примерами запросов и
-ответов: [docs/api.md](docs/api.md).
+ответов: [docs/api.md](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/api.md).
 
 | Обзор данных | Метрики control vs treatment |
 |---|---|
@@ -122,12 +152,12 @@ docs/              API, архитектура, словарь данных, р�
 
 ## Документация
 
-- [Продуктовый кейс](docs/product_case.md)
-- [API](docs/api.md)
-- [Архитектура](docs/architecture.md)
-- [Жизненный цикл эксперимента](docs/experiment_flow.md)
-- [Словарь данных](docs/data_dictionary.md)
-- [Решения по данным](docs/decisions.md)
+- [Продуктовый кейс](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/product_case.md)
+- [API](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/api.md)
+- [Архитектура](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/architecture.md)
+- [Жизненный цикл эксперимента](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/experiment_flow.md)
+- [Словарь данных](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/data_dictionary.md)
+- [Решения по данным](https://github.com/TimoJR3/Experiment-Lab/blob/main/docs/decisions.md)
 
 ## License
 
